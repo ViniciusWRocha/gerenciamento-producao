@@ -1,6 +1,7 @@
-﻿@model GerenciamentoProducaoo.ViewModel.CaixilhoViewModel
+@model GerenciamentoProducaoo.ViewModel.CaixilhoViewModel
 
 @{
+    var obra = ViewBag.Obra as GerenciamentoProducao.Models.Obra;
     ViewData["Title"] = "Editar Caixilho";
 }
 
@@ -8,7 +9,7 @@
     <div class="row mb-4">
         <div class="col-12">
             <h1 class="h3 mb-0 text-white">Editar Caixilho</h1>
-            <p class="text-white">Modifique as informações do caixilho</p>
+            <p class="text-white">Obra: <strong>@obra?.Nome</strong></p>
         </div>
     </div>
 
@@ -22,6 +23,7 @@
                     <form asp-action="Edit" asp-route-id="@Model.IdCaixilho" method="post">
                         <div asp-validation-summary="All" class="text-danger"></div>
                         <input type="hidden" asp-for="IdCaixilho" />
+                        <input type="hidden" asp-for="ObraId" />
 
                         <div class="row">
                             <div class="col-md-6">
@@ -67,29 +69,6 @@
                             </div>
                             <div class="col-md-6">
                                 <div class="form-group">
-                                    <label asp-for="ObraId" class="control-label">Obra</label>
-                                    <select asp-for="ObraId" class="form-control" asp-items="Model.Obra"></select>
-                                    <span asp-validation-for="ObraId" class="text-danger"></span>
-                                </div>
-                            </div>
-                            @* <div class="col-md-6">
-                                <div class="form-group">
-                                    <label asp-for="StatusProducao" class="control-label">Status de Produção</label>
-                                    <select asp-for="StatusProducao" class="form-control">
-                                        <option value="Pendente">Pendente</option>
-                                        <option value="Em Produção">Em Produção</option>
-                                        <option value="Concluído">Concluído</option>
-                                        <option value="Liberado">Liberado</option>
-                                    </select>
-                                    <span asp-validation-for="StatusProducao" class="text-danger"></span>
-                                </div>
-                            </div> *@
-                        </div>
-
-                        <div class="row">
-                           
-                            <div class="col-md-6">
-                                <div class="form-group">
                                     <label asp-for="IdFamiliaCaixilho" class="control-label">Família de Caixilho</label>
                                     <select asp-for="IdFamiliaCaixilho" class="form-control" asp-items="Model.FamiliaCaixilho"></select>
                                     <span asp-validation-for="IdFamiliaCaixilho" class="text-danger"></span>
@@ -103,16 +82,6 @@
                             <span asp-validation-for="IdTipoCaixilho" class="text-danger"></span>
                         </div>
 
-                        @* <div class="form-group">s
-                            <div class="form-check">
-                                <input asp-for="Liberado" class="form-check-input" type="checkbox" />
-                                <label asp-for="Liberado" class="form-check-label">
-                                    Liberado para Produção
-                                </label>
-                            </div>
-                            <small class="form-text text-muted">Marque se o caixilho está liberado para produção</small>
-                        </div> *@
-
                         <div class="form-group">
                             <label asp-for="Observacoes" class="control-label">Observações</label>
                             <textarea asp-for="Observacoes" class="form-control" rows="3"></textarea>
@@ -123,7 +92,7 @@
                             <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#confirmEditModal">
                                 <i class="fas fa-save"></i> Salvar Alterações
                             </button>
-                            <a asp-action="Index" class="btn btn-secondary">
+                            <a asp-action="Index" asp-route-obraId="@Model.ObraId" class="btn btn-secondary">
                                 <i class="fas fa-arrow-left"></i> Voltar
                             </a>
                         </div>
@@ -131,7 +100,7 @@
                 </div>
             </div>
         </div>
-        
+
         <div class="col-lg-4">
             <div class="card shadow">
                 <div class="card-header py-3">
@@ -140,6 +109,9 @@
                 <div class="card-body">
                     <p class="text-muted">
                         <strong>ID:</strong> @Model.IdCaixilho
+                    </p>
+                    <p class="text-muted">
+                        <strong>Obra:</strong> @obra?.Nome
                     </p>
                     <p class="text-muted">
                         <strong>Peso Total:</strong> <span id="pesoTotalCalculado">@((Model.PesoUnitario * Model.Quantidade).ToString("F2"))</span> kg
@@ -178,10 +150,9 @@
                     <strong>Resumo das Alterações:</strong>
                     <ul class="mb-0 mt-2">
                         <li><strong>Caixilho:</strong> <span id="editModalNomeCaixilho"></span></li>
-                        <li><strong>Obra:</strong> <span id="editModalNomeObra"></span></li>
+                        <li><strong>Obra:</strong> @obra?.Nome</li>
                         <li><strong>Quantidade:</strong> <span id="editModalQuantidade"></span></li>
                         <li><strong>Peso Total:</strong> <span id="editModalPesoTotal"></span> kg</li>
-                        <li><strong>Status:</strong> <span id="editModalStatus"></span></li>
                     </ul>
                 </div>
                 <p class="text-muted">As alterações serão aplicadas imediatamente após a confirmação.</p>
@@ -202,13 +173,13 @@
     @{
         await Html.RenderPartialAsync("_ValidationScriptsPartial");
     }
-    
+
     <script>
         document.addEventListener('DOMContentLoaded', function() {
             const form = document.querySelector('form');
             const confirmModal = document.getElementById('confirmEditModal');
             const confirmSubmitBtn = document.getElementById('confirmEditSubmit');
-            
+
             // Atualizar peso total em tempo real
             function updatePesoTotal() {
                 const quantidade = parseFloat(document.querySelector('input[name="Quantidade"]').value) || 0;
@@ -216,32 +187,27 @@
                 const pesoTotal = (quantidade * pesoUnitario).toFixed(2);
                 document.getElementById('pesoTotalCalculado').textContent = pesoTotal;
             }
-            
+
             // Event listeners para atualizar peso total
             document.querySelector('input[name="Quantidade"]').addEventListener('input', updatePesoTotal);
             document.querySelector('input[name="PesoUnitario"]').addEventListener('input', updatePesoTotal);
-            
+
             // Preencher dados do modal
             function updateEditModalData() {
                 const nomeCaixilho = document.querySelector('input[name="NomeCaixilho"]').value;
-                const obraSelect = document.querySelector('select[name="ObraId"]');
-                const obraText = obraSelect.options[obraSelect.selectedIndex].text;
                 const quantidade = document.querySelector('input[name="Quantidade"]').value;
                 const pesoUnitario = document.querySelector('input[name="PesoUnitario"]').value;
                 const pesoTotal = (parseFloat(pesoUnitario) * parseInt(quantidade)).toFixed(2);
-                const status = document.querySelector('select[name="StatusProducao"]').value;
-                
+
                 document.getElementById('editModalNomeCaixilho').textContent = nomeCaixilho || 'Não informado';
-                document.getElementById('editModalNomeObra').textContent = obraText || 'Não selecionada';
                 document.getElementById('editModalQuantidade').textContent = quantidade || '0';
                 document.getElementById('editModalPesoTotal').textContent = pesoTotal || '0.00';
-                document.getElementById('editModalStatus').textContent = status || 'Pendente';
             }
-            
+
             // Abrir modal e atualizar dados
             document.querySelector('button[data-bs-target="#confirmEditModal"]').addEventListener('click', function(e) {
                 e.preventDefault();
-                
+
                 // Validar formulário antes de abrir modal
                 if (form.checkValidity()) {
                     updateEditModalData();
@@ -251,7 +217,7 @@
                     form.reportValidity();
                 }
             });
-            
+
             // Confirmar e submeter
             confirmSubmitBtn.addEventListener('click', function() {
                 form.submit();

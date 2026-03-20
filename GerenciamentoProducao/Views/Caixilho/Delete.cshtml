@@ -1,4 +1,4 @@
-﻿@model GerenciamentoProducao.Models.Caixilho
+@model GerenciamentoProducao.Models.Caixilho
 
 @{
     ViewData["Title"] = "Excluir Caixilho";
@@ -10,7 +10,7 @@
             <h1 class="h3 mb-0 text-white">
                 <i class="fas fa-exclamation-triangle"></i> Excluir Caixilho
             </h1>
-            <p class="text-white">Confirme a exclusão do caixilho selecionado</p>
+            <p class="text-white">Obra: <strong>@(Model.Obra?.Nome ?? "N/A")</strong></p>
         </div>
     </div>
 
@@ -33,7 +33,7 @@
                     </div>
 
                     <h5 class="text-primary mb-3">Dados do Caixilho a ser Excluído:</h5>
-                    
+
                     <div class="row">
                         <div class="col-md-6">
                             <div class="info-item mb-3">
@@ -107,7 +107,7 @@
                     {
                         <div class="alert alert-warning">
                             <i class="fas fa-info-circle"></i>
-                            <strong>Este caixilho está liberado para produção.</strong> 
+                            <strong>Este caixilho está liberado para produção.</strong>
                             A exclusão pode afetar os cálculos de peso da obra.
                         </div>
                     }
@@ -118,7 +118,7 @@
                             <button type="button" class="btn btn-danger btn-lg" data-bs-toggle="modal" data-bs-target="#confirmDeleteModal">
                                 <i class="fas fa-trash"></i> Confirmar Exclusão
                             </button>
-                            <a asp-action="Index" class="btn btn-secondary btn-lg">
+                            <a asp-action="Index" asp-route-obraId="@ViewBag.ObraId" class="btn btn-secondary btn-lg">
                                 <i class="fas fa-arrow-left"></i> Cancelar
                             </a>
                         </div>
@@ -126,7 +126,7 @@
                 </div>
             </div>
         </div>
-        
+
         <div class="col-lg-4">
             <div class="card shadow">
                 <div class="card-header py-3">
@@ -142,7 +142,7 @@
                             <li>Esta ação não pode ser desfeita</li>
                         </ul>
                     </div>
-                    
+
                     <div class="text-center">
                         <i class="fas fa-exclamation-triangle fa-3x text-warning mb-3"></i>
                         <p class="text-muted">Tem certeza que deseja continuar?</p>
@@ -169,7 +169,7 @@
                 </div>
                 <h5 class="text-center text-danger mb-3">Excluir Caixilho?</h5>
                 <p class="text-center">
-                    Você está prestes a excluir permanentemente o caixilho 
+                    Você está prestes a excluir permanentemente o caixilho
                     <strong>"@Model.NomeCaixilho"</strong>.
                 </p>
                 <div class="alert alert-danger">
@@ -193,7 +193,7 @@
         document.addEventListener('DOMContentLoaded', function() {
             const deleteForm = document.getElementById('deleteForm');
             const confirmDeleteBtn = document.getElementById('confirmDeleteBtn');
-            
+
             confirmDeleteBtn.addEventListener('click', function() {
                 deleteForm.submit();
             });

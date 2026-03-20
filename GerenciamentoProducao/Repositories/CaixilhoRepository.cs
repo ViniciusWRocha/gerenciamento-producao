@@ -46,6 +46,16 @@ namespace GerenciamentoProducao.Repositories
                 .ToListAsync();
         }
 
+        public async Task<List<Caixilho>> GetByObraIdAsync(int obraId)
+        {
+            return await _context.Caixilhos
+                .Include(c => c.Obra)
+                .Include(c => c.FamiliaCaixilho)
+                .Include(c => c.TipoCaixilho)
+                .Where(c => c.ObraId == obraId)
+                .ToListAsync();
+        }
+
         public async Task<Caixilho> GetById(int id)
         {
             return await _context.Caixilhos

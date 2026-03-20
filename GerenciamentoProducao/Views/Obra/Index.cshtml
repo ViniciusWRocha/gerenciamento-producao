@@ -97,6 +97,9 @@
                                         @* </td> *@
                                         <td>
                                             <div class="btn-group" role="group">
+                                                <a asp-controller="Caixilho" asp-action="Index" asp-route-obraId="@item.IdObra" class="btn btn-sm btn-success" title="Gerenciar Caixilhos">
+                                                    <i class="fas fa-window-maximize"></i>
+                                                </a>
                                                 <a asp-action="Edit" asp-route-id="@item.IdObra" class="btn btn-sm btn-warning">
                                                     <i class="fas fa-edit"></i>
                                                 </a>

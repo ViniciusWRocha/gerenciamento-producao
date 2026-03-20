@@ -1,14 +1,15 @@
 @model IEnumerable<GerenciamentoProducao.Models.Caixilho>
 
 @{
-    ViewData["Title"] = "Liberações de Caixilhos";
+    var obra = ViewBag.Obra as GerenciamentoProducao.Models.Obra;
+    ViewData["Title"] = $"Liberações - {obra?.Nome}";
 }
 
 <div class="container-fluid">
     <div class="row mb-4">
         <div class="col-12">
             <h1 class="h3 mb-0">Liberações de Caixilhos</h1>
-            <p class="">Gerencie a liberação de caixilhos para produção</p>
+            <p class="">Obra: <strong>@obra?.Nome</strong></p>
         </div>
     </div>
 
@@ -21,7 +22,7 @@
                         <button class="btn btn-success btn-sm" onclick="liberarTodos()">
                             <i class="fas fa-check-double"></i> Liberar seleção
                         </button>
-                        <a asp-action="Index" class="btn btn-secondary btn-sm">
+                        <a asp-action="Index" asp-route-obraId="@ViewBag.ObraId" class="btn btn-secondary btn-sm">
                             <i class="fas fa-arrow-left"></i> Voltar
                         </a>
                     </div>
@@ -35,7 +36,6 @@
                                         <input type="checkbox" id="selectAll" onchange="toggleSelectAll()">
                                     </th>
                                     <th>Nome</th>
-                                    <th>Obra</th>
                                     <th>Família</th>
                                     <th>Tipo</th>
                                     <th>Dimensões</th>
@@ -53,7 +53,6 @@
                                             <input type="checkbox" class="caixilho-checkbox" value="@item.IdCaixilho">
                                         </td>
                                         <td>@Html.DisplayFor(modelItem => item.NomeCaixilho)</td>
-                                        <td>@Html.DisplayFor(modelItem => item.Obra.Nome)</td>
                                         <td>@Html.DisplayFor(modelItem => item.FamiliaCaixilho.DescricaoFamilia)</td>
                                         <td>@Html.DisplayFor(modelItem => item.TipoCaixilho.DescricaoCaixilho)</td>
                                         <td>@item.Largura x @item.Altura</td>
@@ -118,11 +117,11 @@
             // Agrupar caixilhos por família
             const caixilhos = @Html.Raw(Json.Serialize(Model));
             const familias = {};
-            
+
             caixilhos.forEach(caixilho => {
                 const familiaId = caixilho.idFamiliaCaixilho;
                 const familiaNome = caixilho.familiaCaixilho?.descricaoFamilia || 'Sem Família';
-                
+
                 if (!familias[familiaId]) {
                     familias[familiaId] = {
                         id: familiaId,
@@ -132,7 +131,7 @@
                         pesoTotal: 0
                     };
                 }
-                
+
                 familias[familiaId].total++;
                 if (!caixilho.liberado) {
                     familias[familiaId].pendentes++;
@@ -143,7 +142,7 @@
             // Preencher tabela de famílias
             const tbody = document.getElementById('familiasTable');
             tbody.innerHTML = '';
-            
+
             Object.values(familias).forEach(familia => {
                 const row = document.createElement('tr');
                 row.innerHTML = `
@@ -164,7 +163,7 @@
         function toggleSelectAll() {
             const selectAll = document.getElementById('selectAll');
             const checkboxes = document.querySelectorAll('.caixilho-checkbox');
-            
+
             checkboxes.forEach(checkbox => {
                 checkbox.checked = selectAll.checked;
             });
@@ -229,9 +228,9 @@
 
             if (confirm(`Tem certeza que deseja liberar ${checkboxes.length} caixilho(s) selecionado(s)?`)) {
                 const ids = Array.from(checkboxes).map(cb => cb.value);
-                
+
                 // Liberar cada caixilho individualmente
-                let promises = ids.map(id => 
+                let promises = ids.map(id =>
                     fetch(`/Caixilho/Liberar/${id}`, {
                         method: 'POST',
                         headers: {

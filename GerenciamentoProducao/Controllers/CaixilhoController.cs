@@ -1,4 +1,4 @@
-﻿using GerenciamentoProducao.Interfaces;
+using GerenciamentoProducao.Interfaces;
 using GerenciamentoProducao.Models;
 using GerenciamentoProducaoo.ViewModel;
 using Microsoft.AspNetCore.Authorization;
@@ -21,17 +21,15 @@ namespace GerenciamentoProducaoo.Controllers
             _obraRepository = obraRepository;
         }
 
-        private async Task<CaixilhoViewModel> CriarCaixilhoViewModel(CaixilhoViewModel? model = null)
+        private async Task<CaixilhoViewModel> CriarCaixilhoViewModel(int obraId, CaixilhoViewModel? model = null)
         {
             var tipoCaixilhos = await _tipoCaixilhoRepository.GetAllAsync();
             var familiaCaixilhos = await _familiaCaixilhoRepository.GetAllAsync();
-            var obras = await _obraRepository.GetAllAsync();
-            
+
             // Determinar os valores corretos para os IDs
-            int obraId = model?.ObraId ?? 0;
             int familiaId = model?.IdFamiliaCaixilho > 0 ? model.IdFamiliaCaixilho : (model?.FamiliaCaixilhoId ?? 0);
             int tipoId = model?.IdTipoCaixilho > 0 ? model.IdTipoCaixilho : (model?.TipoCaixilhoId ?? 0);
-            
+
             return new CaixilhoViewModel
             {
                 IdCaixilho = model?.IdCaixilho ?? 0,
@@ -51,13 +49,8 @@ namespace GerenciamentoProducaoo.Controllers
                 DataLiberacao = model?.DataLiberacao,
                 StatusProducao = model?.StatusProducao ?? "Pendente",
                 Observacoes = model?.Observacoes,
-                //Dropdrowns 
-                Obra = obras.Select(o => new SelectListItem
-                {
-                    Value = o.IdObra.ToString(),
-                    Text = o.Nome,
-                    Selected = o.IdObra == obraId
-                }),
+                //Dropdrowns
+                Obra = new List<SelectListItem>(),
                 FamiliaCaixilho = familiaCaixilhos.Select(f => new SelectListItem
                 {
                     Value = f.IdFamiliaCaixilho.ToString(),
@@ -72,23 +65,37 @@ namespace GerenciamentoProducaoo.Controllers
                 })
             };
         }
-        public async Task<IActionResult> Index()
+
+        public async Task<IActionResult> Index(int obraId)
         {
-            var caixilhos = await _caixilhoRepository.GetAllAsync();
+            var obra = await _obraRepository.GetById(obraId);
+            if (obra == null) return NotFound();
+
+            var caixilhos = await _caixilhoRepository.GetByObraIdAsync(obraId);
+
+            ViewBag.Obra = obra;
+            ViewBag.ObraId = obraId;
+
             return View(caixilhos);
         }
 
 
         [Authorize(Roles = "Administrador,Gerente")]
-        public async Task<IActionResult> Create()
+        public async Task<IActionResult> Create(int obraId)
         {
-            var model = await CriarCaixilhoViewModel();
+            var obra = await _obraRepository.GetById(obraId);
+            if (obra == null) return NotFound();
+
+            var model = await CriarCaixilhoViewModel(obraId);
+            ViewBag.Obra = obra;
             return View(model);
         }
         [HttpPost]
         //[ValidateAntiForgeryToken]
-        public async Task<IActionResult> Create(CaixilhoViewModel caixilhoViewModel)
+        public async Task<IActionResult> Create(int obraId, CaixilhoViewModel caixilhoViewModel)
         {
+            caixilhoViewModel.ObraId = obraId;
+
             // Validar se os IDs de chave estrangeira existem
             if (caixilhoViewModel.IdFamiliaCaixilho > 0)
             {
@@ -118,7 +125,7 @@ namespace GerenciamentoProducaoo.Controllers
                     ModelState.AddModelError("IdFamiliaCaixilho", "É necessário selecionar uma família de caixilho.");
                 }
             }
-            
+
             if (caixilhoViewModel.IdTipoCaixilho > 0)
             {
                 var tipoExiste = await _tipoCaixilhoRepository.GetById(caixilhoViewModel.IdTipoCaixilho);
@@ -147,7 +154,7 @@ namespace GerenciamentoProducaoo.Controllers
                     ModelState.AddModelError("IdTipoCaixilho", "É necessário selecionar um tipo de caixilho.");
                 }
             }
-            
+
             if (ModelState.IsValid)
             {
                 // Mapear ViewModel para Model
@@ -158,26 +165,32 @@ namespace GerenciamentoProducaoo.Controllers
                     Altura = caixilhoViewModel.Altura,
                     Quantidade = caixilhoViewModel.Quantidade,
                     PesoUnitario = caixilhoViewModel.PesoUnitario,
-                    ObraId = caixilhoViewModel.ObraId,
+                    ObraId = obraId,
                     IdFamiliaCaixilho = caixilhoViewModel.IdFamiliaCaixilho,
                     IdTipoCaixilho = caixilhoViewModel.IdTipoCaixilho
                 };
                 await _caixilhoRepository.AddAsync(caixilho);
-                return RedirectToAction(nameof(Index));
+                return RedirectToAction(nameof(Index), new { obraId });
             }
-            var model = await CriarCaixilhoViewModel(caixilhoViewModel);
-            return View(model);
+            var obra = await _obraRepository.GetById(obraId);
+            ViewBag.Obra = obra;
+            var viewModel = await CriarCaixilhoViewModel(obraId, caixilhoViewModel);
+            return View(viewModel);
         }
 
         [Authorize(Roles = "Administrador,Gerente")]
         public async Task<IActionResult> Edit(int id)
         {
             var caixilho = await _caixilhoRepository.GetById(id);
+            if (caixilho == null) return NotFound();
+
             var tipoCaixilhos = await _tipoCaixilhoRepository.GetAllAsync();
             var familiaCaixilhos = await _familiaCaixilhoRepository.GetAllAsync();
-            var obras = await _obraRepository.GetAllAsync();
+            var obra = await _obraRepository.GetById(caixilho.ObraId);
 
-            if (caixilho == null) return NotFound();
+            ViewBag.Obra = obra;
+            ViewBag.ObraId = caixilho.ObraId;
+
             var model = new CaixilhoViewModel
             {
                 IdCaixilho = caixilho.IdCaixilho,
@@ -193,19 +206,14 @@ namespace GerenciamentoProducaoo.Controllers
                 IdFamiliaCaixilho = caixilho.IdFamiliaCaixilho,
                 TipoCaixilhoId = caixilho.IdTipoCaixilho,
                 IdTipoCaixilho = caixilho.IdTipoCaixilho,
-                
+
                 // Campos adicionais
                 Liberado = caixilho.Liberado,
                 DataLiberacao = caixilho.DataLiberacao,
                 StatusProducao = caixilho.StatusProducao,
                 Observacoes = caixilho.Observacoes,
-                
-                Obra = obras.Select(o => new SelectListItem
-                {
-                    Value = o.IdObra.ToString(),
-                    Text = o.Nome,
-                    Selected = o.IdObra == caixilho.ObraId
-                }),
+
+                Obra = new List<SelectListItem>(),
                 FamiliaCaixilho = familiaCaixilhos.Select(f => new SelectListItem
                 {
                     Value = f.IdFamiliaCaixilho.ToString(),
@@ -229,18 +237,18 @@ namespace GerenciamentoProducaoo.Controllers
             {
                 return NotFound();
             }
-            
+
             // Remover erros de validação dos objetos de navegação (não são necessários)
             ModelState.Remove("Obra");
             ModelState.Remove("FamiliaCaixilho");
             ModelState.Remove("TipoCaixilho");
-            
+
             // Validar se os IDs de chave estrangeira são válidos
             if (viewModel.ObraId <= 0)
             {
                 ModelState.AddModelError("ObraId", "É necessário selecionar uma obra.");
             }
-            
+
             if (viewModel.IdFamiliaCaixilho <= 0)
             {
                 // Tentar usar FamiliaCaixilhoId como fallback
@@ -253,7 +261,7 @@ namespace GerenciamentoProducaoo.Controllers
                     ModelState.AddModelError("IdFamiliaCaixilho", "É necessário selecionar uma família de caixilho.");
                 }
             }
-            
+
             if (viewModel.IdTipoCaixilho <= 0)
             {
                 // Tentar usar TipoCaixilhoId como fallback
@@ -266,11 +274,11 @@ namespace GerenciamentoProducaoo.Controllers
                     ModelState.AddModelError("IdTipoCaixilho", "É necessário selecionar um tipo de caixilho.");
                 }
             }
-            
+
             if (ModelState.IsValid) {
                 var caixilho = await _caixilhoRepository.GetById(id);
                 if (caixilho == null) { return NotFound(); }
-                
+
                 // Atualizar todas as propriedades
                 caixilho.NomeCaixilho = viewModel.NomeCaixilho;
                 caixilho.Largura = viewModel.Largura;
@@ -284,11 +292,14 @@ namespace GerenciamentoProducaoo.Controllers
                 caixilho.DataLiberacao = viewModel.DataLiberacao;
                 caixilho.StatusProducao = viewModel.StatusProducao;
                 caixilho.Observacoes = viewModel.Observacoes;
-                
+
                 await _caixilhoRepository.UpdateAsync(caixilho);
-                return RedirectToAction(nameof(Index));
+                return RedirectToAction(nameof(Index), new { obraId = viewModel.ObraId });
             }
-            viewModel = await CriarCaixilhoViewModel(viewModel);
+            var obra = await _obraRepository.GetById(viewModel.ObraId);
+            ViewBag.Obra = obra;
+            ViewBag.ObraId = viewModel.ObraId;
+            viewModel = await CriarCaixilhoViewModel(viewModel.ObraId, viewModel);
             return View(viewModel);
         }
         public async Task<IActionResult> Details(int? id)
@@ -304,6 +315,7 @@ namespace GerenciamentoProducaoo.Controllers
                 return NotFound();
             }
 
+            ViewBag.ObraId = caixilho.ObraId;
             return View(caixilho);
         }
 
@@ -312,6 +324,7 @@ namespace GerenciamentoProducaoo.Controllers
         {
             var item = await _caixilhoRepository.GetById(id);
             if (item == null) return NotFound();
+            ViewBag.ObraId = item.ObraId;
             return View(item);
         }
 
@@ -320,8 +333,12 @@ namespace GerenciamentoProducaoo.Controllers
         //[ValidateAntiForgeryToken]
         public async Task<IActionResult> DeleteConfirmed(int id)
         {
+            var caixilho = await _caixilhoRepository.GetById(id);
+            if (caixilho == null) return NotFound();
+
+            var obraId = caixilho.ObraId;
             await _caixilhoRepository.DeleteAsync(id);
-            return RedirectToAction(nameof(Index));
+            return RedirectToAction(nameof(Index), new { obraId });
         }
 
         // Método para liberar um caixilho individual
@@ -338,10 +355,10 @@ namespace GerenciamentoProducaoo.Controllers
             caixilho.StatusProducao = "Liberado";
 
             await _caixilhoRepository.UpdateAsync(caixilho);
-            
+
             // Atualizar peso produzido da obra
             await AtualizarPesoObra(caixilho.ObraId);
-            
+
             return Json(new { success = true, message = "Caixilho liberado com sucesso!" });
         }
 
@@ -361,7 +378,7 @@ namespace GerenciamentoProducaoo.Controllers
                 caixilho.DataLiberacao = DateTime.Now;
                 caixilho.StatusProducao = "Liberado";
                 await _caixilhoRepository.UpdateAsync(caixilho);
-                
+
                 obrasAfetadas.Add(caixilho.ObraId);
             }
 
@@ -374,13 +391,19 @@ namespace GerenciamentoProducaoo.Controllers
             return Json(new { success = true, message = $"Liberados {caixilhosFamilia.Count} caixilhos da família!" });
         }
 
-        // View para gerenciar liberações
+        // View para gerenciar liberações de uma obra específica
         [Authorize(Roles = "Administrador,Gerente")]
-        public async Task<IActionResult> Liberacoes()
+        public async Task<IActionResult> Liberacoes(int obraId)
         {
-            var caixilhos = await _caixilhoRepository.GetAllAsync();
+            var obra = await _obraRepository.GetById(obraId);
+            if (obra == null) return NotFound();
+
+            var caixilhos = await _caixilhoRepository.GetByObraIdAsync(obraId);
             var caixilhosPendentes = caixilhos.Where(c => !c.Liberado).ToList();
-            
+
+            ViewBag.Obra = obra;
+            ViewBag.ObraId = obraId;
+
             return View(caixilhosPendentes);
         }
 
@@ -391,14 +414,14 @@ namespace GerenciamentoProducaoo.Controllers
             if (obra == null) return;
 
             // Calcular peso total dos caixilhos liberados desta obra
-            var caixilhos = await _caixilhoRepository.GetAllAsync();
+            var caixilhos = await _caixilhoRepository.GetByObraIdAsync(obraId);
             var pesoProduzido = caixilhos
-                .Where(c => c.ObraId == obraId && c.Liberado)
+                .Where(c => c.Liberado)
                 .Sum(c => c.PesoUnitario * c.Quantidade);
 
             // Atualizar o peso produzido da obra
             obra.PesoProduzido = pesoProduzido;
-            
+
             // Calcular percentual de conclusão baseado no peso
             if (obra.PesoFinal > 0)
             {

@@ -1,7 +1,8 @@
-﻿@model IEnumerable<GerenciamentoProducao.Models.Caixilho>
+@model IEnumerable<GerenciamentoProducao.Models.Caixilho>
 
 @{
-    ViewData["Title"] = "Caixilhos";
+    var obra = ViewBag.Obra as GerenciamentoProducao.Models.Obra;
+    ViewData["Title"] = $"Caixilhos - {obra?.Nome}";
 }
 
 <div class="container-fluid">
@@ -10,13 +11,13 @@
             <div class="d-flex justify-content-between align-items-center">
                 <div>
                     <h1 class="h3 mb-0">
-                        <i class="fas fa-window-maximize"></i> Gerenciamento de Caixilhos
+                        <i class="fas fa-window-maximize"></i> Caixilhos da Obra: @obra?.Nome
                     </h1>
-                    <p class="mb-0">Controle completo de caixilhos e esquadrias de alumínio</p>
+                    <p class="mb-0">Controle de caixilhos e esquadrias desta obra</p>
                 </div>
                 <div class="text-right">
                     <small class="text-muted">
-                        <i class="fas fa-info-circle"></i> 
+                        <i class="fas fa-info-circle"></i>
                         Total: @Model.Count() caixilhos cadastrados
                     </small>
                 </div>
@@ -32,14 +33,17 @@
                         <h6 class="m-0 font-weight-bold text-primary">
                             <i class="fas fa-list"></i> Lista de Caixilhos
                         </h6>
-                        <small class="text-muted">Visualize e gerencie todos os caixilhos cadastrados</small>
+                        <small class="text-muted">Visualize e gerencie os caixilhos desta obra</small>
                     </div>
                     <div>
-                        <a asp-action="Liberacoes" class="btn btn-warning btn-sm me-2">
+                        <a asp-action="Liberacoes" asp-route-obraId="@ViewBag.ObraId" class="btn btn-warning btn-sm me-2">
                             <i class="fas fa-unlock"></i> Liberações
                         </a>
-                        <a asp-action="Create" class="btn btn-primary btn-sm">
+                        <a asp-action="Create" asp-route-obraId="@ViewBag.ObraId" class="btn btn-primary btn-sm me-2">
                             <i class="fas fa-plus"></i> Novo Caixilho
+                        </a>
+                        <a asp-controller="Obra" asp-action="Index" class="btn btn-secondary btn-sm">
+                            <i class="fas fa-arrow-left"></i> Voltar às Obras
                         </a>
                     </div>
                 </div>
@@ -52,7 +56,6 @@
                                     <th>Dimensões</th>
                                     <th>Quantidade</th>
                                     <th>Peso</th>
-                                    <th>Obra</th>
                                     <th>Família</th>
                                     <th>Status</th>
                                     <th>Liberação</th>
@@ -82,9 +85,6 @@
                                                 <strong>Unit:</strong> @item.PesoUnitario.ToString("F1") kg<br>
                                                 <strong>Total:</strong> @((item.PesoUnitario * item.Quantidade).ToString("F1")) kg
                                             </small>
-                                        </td>
-                                        <td>
-                                            <small>@(item.Obra?.Nome ?? "N/A")</small>
                                         </td>
                                         <td>
                                             <small>@(item.FamiliaCaixilho?.DescricaoFamilia ?? "N/A")</small>

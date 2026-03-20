@@ -8,7 +8,7 @@
     <div class="row mb-4">
         <div class="col-12">
             <h1 class="h3 mb-0 text-white">Detalhes do Caixilho</h1>
-            <p class="text-white">Informações completas do caixilho</p>
+            <p class="text-white">Obra: <strong>@(Model.Obra?.Nome ?? "N/A")</strong></p>
         </div>
     </div>
 
@@ -21,7 +21,7 @@
                         <a asp-action="Edit" asp-route-id="@Model.IdCaixilho" class="btn btn-warning btn-sm">
                             <i class="fas fa-edit"></i> Editar
                         </a>
-                        <a asp-action="Index" class="btn btn-secondary btn-sm">
+                        <a asp-action="Index" asp-route-obraId="@ViewBag.ObraId" class="btn btn-secondary btn-sm">
                             <i class="fas fa-arrow-left"></i> Voltar
                         </a>
                     </div>
